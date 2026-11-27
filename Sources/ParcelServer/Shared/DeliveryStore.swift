@@ -9,20 +9,38 @@ import struct os.OSAllocatedUnfairLock
 // even with the app closed. The web API answers only when the store is missing, unreadable,
 // or has not been refreshed within the stale window, and only when a key is configured.
 // When neither copy is current, the newer one is served and marked stale.
+//
+// On a Mac where nothing refreshes Parcel, PARCEL_REFRESH_AFTER_SECONDS has the server
+// make Parcel refresh once its last refresh is that old: in the background while the
+// store is still current, and before answering once it is stale.
 
 private let staleAfter = OSAllocatedUnfairLock<TimeInterval>(initialState: 3600)
+private let refreshAfter = OSAllocatedUnfairLock<TimeInterval?>(initialState: nil)
 
 // Called once at startup, before any read.
 func configureStore(_ config: ServerConfig) {
   configureLocalStore(path: config.databasePath)
   staleAfter.withLock { $0 = config.staleAfter }
+  refreshAfter.withLock { $0 = config.refreshAfter }
 }
 
 func currentDeliveries() async throws -> DeliveryData {
   let window = staleAfter.withLock { $0 }
-  let local: Result<LocalData, Error>
+  var local: Result<LocalData, Error>
   do { local = .success(try await currentLocalData()) } catch { local = .failure(error) }
-  let now = Date()
+  var now = Date()
+  if let refresh = refreshAfter.withLock({ $0 }), let copy = try? local.get() {
+    let updated = copy.lastUpdate ?? copy.modified
+    let age = now.timeIntervalSince(updated)
+    if age >= window {
+      if await appRefresher.refresh(since: updated) {
+        do { local = .success(try await currentLocalData()) } catch { local = .failure(error) }
+        now = Date()
+      }
+    } else if age >= refresh {
+      Task { _ = await appRefresher.refresh(since: updated) }
+    }
+  }
   let localCopy = try? local.get()
   let localUpdated = localCopy.map { $0.lastUpdate ?? $0.modified }
   let webConfigured = await webAPI.configured

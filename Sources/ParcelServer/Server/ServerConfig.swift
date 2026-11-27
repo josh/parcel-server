@@ -10,6 +10,7 @@ enum ConfigVariable: String, CaseIterable {
   case metricsIntervalSeconds = "PARCEL_METRICS_INTERVAL_SECONDS"
   case databasePath = "PARCEL_DATABASE_PATH"
   case staleAfterSeconds = "PARCEL_STALE_AFTER_SECONDS"
+  case refreshAfterSeconds = "PARCEL_REFRESH_AFTER_SECONDS"
   case apiKeyFile = "PARCEL_API_KEY_FILE"
   case apiURL = "PARCEL_API_URL"
   case cacheDirectory = "PARCEL_CACHE_DIRECTORY"
@@ -27,6 +28,9 @@ struct ServerConfig: Sendable {
   var databasePath = defaultDatabasePath
   // How long after Parcel's last successful refresh the store still counts as current.
   var staleAfter: TimeInterval = 3600
+  // When set, how long after Parcel's last refresh the server brings Parcel forward to make
+  // it refresh. Off by default: it takes focus, so it suits a Mac nobody sits at.
+  var refreshAfter: TimeInterval?
   // The web API key, read on every call so a rotated key needs no restart. Without one the
   // server reads only the local store and cannot add deliveries.
   var apiKeyFile: String?
@@ -69,6 +73,11 @@ struct ServerConfig: Sendable {
           throw invalid(variable, "must be between 60 and 604800 seconds")
         }
         staleAfter = TimeInterval(seconds)
+      case .refreshAfterSeconds:
+        guard let seconds = Int(value), (60...604800).contains(seconds) else {
+          throw invalid(variable, "must be between 60 and 604800 seconds")
+        }
+        refreshAfter = TimeInterval(seconds)
       case .apiKeyFile:
         guard value.hasPrefix("/") else { throw invalid(variable, "must be an absolute path") }
         apiKeyFile = value
@@ -81,6 +90,10 @@ struct ServerConfig: Sendable {
         guard value.hasPrefix("/") else { throw invalid(variable, "must be an absolute path") }
         cacheDirectory = value
       }
+    }
+    if let refreshAfter, refreshAfter >= staleAfter {
+      throw invalid(
+        .refreshAfterSeconds, "must be less than \(ConfigVariable.staleAfterSeconds.rawValue)")
     }
   }
 }

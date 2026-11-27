@@ -42,6 +42,11 @@ modification time when the preferences are missing, as beside a copy. When
 `PARCEL_DATABASE_PATH` names a copy, the preferences are looked for at
 `Library/Preferences/group.com.mr-brightside.myParcel.plist` beside it.
 
+Without the widget, nothing refreshes the store while Parcel runs hidden or in the
+background: launching Parcel or making it the active app refreshes it, but a
+background launch of the running app does not. On such a Mac, set
+`PARCEL_REFRESH_AFTER_SECONDS`; see [Server](SERVER.md#keeping-parcel-current-on-a-mac-nobody-uses).
+
 ## Tables
 
 Dates are Core Data timestamps: seconds since 2001-01-01 UTC.

@@ -117,6 +117,12 @@ private func readStore() throws -> LocalData {
   return data
 }
 
+// Parcel's last successful refresh, read from its preferences now rather than from the
+// snapshot.
+func currentLastUpdate() -> Date? {
+  lastUpdate(preferences: preferencesPath(database: databasePath.withLock { $0 }))
+}
+
 private func lastUpdate(preferences: String) -> Date? {
   guard let data = FileManager.default.contents(atPath: preferences),
     let plist = try? PropertyListSerialization.propertyList(from: data, format: nil)

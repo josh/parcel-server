@@ -53,10 +53,29 @@ and reads fall back to the web API when a key is configured, else answer
 `NOT_AUTHORIZED` with a message naming the setting. The process does not exit,
 because launchd would only start it again into the same refusal.
 
-The server never writes to the store and never launches Parcel. Parcel's widget
-extension refreshes the store about every ten minutes even with the app closed,
-so the store is normally current; see [Database](DATABASE.md) and
-[Web API](WEBAPI.md) for what happens when it is not.
+The server never writes to the store. Parcel's widget extension refreshes the store
+about every ten minutes even with the app closed, so on a Mac with the widget the
+store is normally current; see [Database](DATABASE.md) and [Web API](WEBAPI.md) for
+what happens when it is not.
+
+## Keeping Parcel current on a Mac nobody uses
+
+Parcel refreshes when it launches or becomes the active app, and not while it is
+hidden, so on a server without its widget the store goes stale and reads fall back
+to the web API. `PARCEL_REFRESH_AFTER_SECONDS` has the server make Parcel refresh
+once its last refresh is that old:
+
+1. It brings Parcel forward, launching it if it is not running.
+2. It waits up to 30 seconds for Parcel to record the refresh in its preferences.
+3. It hides Parcel again, unless Parcel was already showing.
+
+While the store is still within `PARCEL_STALE_AFTER_SECONDS`, this happens behind
+the read that noticed; past it, the read waits for the refresh, then answers from
+the store. Attempts are at least five minutes apart. AppKit does all of this
+without Apple events, so it needs no Automation grant.
+
+Bringing Parcel forward takes focus from whatever is in front, so leave this unset
+on a Mac someone uses. `parcel_app_refreshes_total` counts the attempts.
 
 ## Parcel's web API
 
@@ -132,6 +151,7 @@ prevent startup; other environment variables are ignored.
 | `PARCEL_METRICS_INTERVAL_SECONDS` | `600`                             | Delay after collection, 1–604800 seconds.                                    |
 | `PARCEL_DATABASE_PATH`            | Parcel's store                    | Absolute path of a `ParcelSwiftData.sqlite` to read instead, such as a copy. |
 | `PARCEL_STALE_AFTER_SECONDS`      | `3600`                            | 60–604800 seconds after Parcel's last refresh before the store is stale.     |
+| `PARCEL_REFRESH_AFTER_SECONDS`    | Never                             | 60–604800 seconds, less than the stale window, before making Parcel refresh. |
 | `PARCEL_API_KEY_FILE`             | None                              | Absolute path of a file holding the web API key.                             |
 | `PARCEL_API_URL`                  | `https://api.parcel.app/external` | Base URL of the web API, for testing against a stand-in.                     |
 | `PARCEL_CACHE_DIRECTORY`          | `~/Library/Caches/parcel-server`  | Absolute path where web API reads and refusals are kept across restarts.     |

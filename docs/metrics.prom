@@ -27,6 +27,11 @@ parcel_web_api_requests_total{endpoint="carriers",outcome="ok"} 1
 parcel_web_api_requests_total{endpoint="carriers",outcome="rate_limited"} 0
 parcel_web_api_requests_total{endpoint="carriers",outcome="unauthorized"} 0
 parcel_web_api_requests_total{endpoint="carriers",outcome="error"} 0
+# HELP parcel_app_refreshes_total Times the server brought Parcel forward to make it refresh, by outcome: refreshed, not_refreshed when Parcel recorded no refresh in time, or failed.
+# TYPE parcel_app_refreshes_total counter
+parcel_app_refreshes_total{outcome="refreshed"} 4
+parcel_app_refreshes_total{outcome="not_refreshed"} 0
+parcel_app_refreshes_total{outcome="failed"} 0
 # HELP parcel_web_api_backoff_until_timestamp_seconds When the server may call the endpoint again after Parcel refused it as rate limited, since the Unix epoch; 0 when not backing off.
 # TYPE parcel_web_api_backoff_until_timestamp_seconds gauge
 parcel_web_api_backoff_until_timestamp_seconds{endpoint="deliveries"} 0

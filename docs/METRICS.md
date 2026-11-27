@@ -58,6 +58,11 @@ is `ok`, `rate_limited`, `unauthorized`, or `error`. Every combination is emitte
 call `deliveries` or `add_delivery` again after Parcel refused it as rate limited,
 and 0 when it is not backing off. See [Web API](WEBAPI.md).
 
+`parcel_app_refreshes_total{outcome}` counts the times the server brought Parcel
+forward to make it refresh, with `PARCEL_REFRESH_AFTER_SECONDS` set: `refreshed`,
+`not_refreshed` when Parcel recorded no refresh within 30 seconds, or `failed` when
+Parcel could not be brought forward or launched. Every outcome is emitted.
+
 ## Refresh
 
 Collect at startup, then wait `PARCEL_METRICS_INTERVAL_SECONDS` (default 600)

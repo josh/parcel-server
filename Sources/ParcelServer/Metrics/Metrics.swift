@@ -60,6 +60,15 @@ func runtimeMetrics() -> String {
     }
   }
   lines += familyHeader(
+    "parcel_app_refreshes_total", .counter,
+    "Times the server brought Parcel forward to make it refresh, by outcome: refreshed, not_refreshed when Parcel recorded no refresh in time, or failed."
+  )
+  let refreshes = appRefreshMetrics()
+  for outcome in AppRefreshOutcome.allCases {
+    lines.append(
+      "parcel_app_refreshes_total{outcome=\"\(outcome.rawValue)\"} \(refreshes[outcome] ?? 0)")
+  }
+  lines += familyHeader(
     "parcel_web_api_backoff_until_timestamp_seconds", .gauge,
     "When the server may call the endpoint again after Parcel refused it as rate limited, since the Unix epoch; 0 when not backing off."
   )

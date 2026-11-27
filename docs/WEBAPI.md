@@ -16,7 +16,9 @@ Limits are per key and shared with anything else using it. Refused requests coun
 ## Which copy a read serves
 
 1. The local store, when it was refreshed within `PARCEL_STALE_AFTER_SECONDS`
-   (default an hour). A healthy store means no web reads at all.
+   (default an hour). A healthy store means no web reads at all. With
+   `PARCEL_REFRESH_AFTER_SECONDS` set, the server first makes Parcel refresh a
+   stale store; see [Server](SERVER.md#keeping-parcel-current-on-a-mac-nobody-uses).
 2. Otherwise the web API, from its cache when that is under five minutes old, else
    with one request.
 3. When the web API cannot answer either, the newer of the stale store and the last
