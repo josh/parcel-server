@@ -1,0 +1,79 @@
+# Synthetic exposition example; values are illustrative.
+# HELP process_start_time_seconds Start time of the process since the Unix epoch; a change is a restart.
+# TYPE process_start_time_seconds gauge
+process_start_time_seconds 1795740000
+# HELP parcel_http_requests_total HTTP requests answered, by route and status code.
+# TYPE parcel_http_requests_total counter
+parcel_http_requests_total{route="/graphql",code="200"} 12
+parcel_http_requests_total{route="/mcp",code="200"} 7
+parcel_http_requests_total{route="/metrics",code="200"} 30
+# HELP parcel_main_actor_heartbeat_age_seconds Seconds since the main actor last ran a watchdog heartbeat; the process exits past 120.
+# TYPE parcel_main_actor_heartbeat_age_seconds gauge
+parcel_main_actor_heartbeat_age_seconds 3.2
+# HELP parcel_database_up 1 when the last read of Parcel's local store succeeded; 0 also while Full Disk Access is missing.
+# TYPE parcel_database_up gauge
+parcel_database_up 1
+# HELP parcel_web_api_requests_total Requests sent to Parcel's web API, by endpoint and outcome; reads count against 20 an hour and adds against 20 a day.
+# TYPE parcel_web_api_requests_total counter
+parcel_web_api_requests_total{endpoint="deliveries",outcome="ok"} 3
+parcel_web_api_requests_total{endpoint="deliveries",outcome="rate_limited"} 1
+parcel_web_api_requests_total{endpoint="deliveries",outcome="unauthorized"} 0
+parcel_web_api_requests_total{endpoint="deliveries",outcome="error"} 0
+parcel_web_api_requests_total{endpoint="add_delivery",outcome="ok"} 0
+parcel_web_api_requests_total{endpoint="add_delivery",outcome="rate_limited"} 0
+parcel_web_api_requests_total{endpoint="add_delivery",outcome="unauthorized"} 0
+parcel_web_api_requests_total{endpoint="add_delivery",outcome="error"} 0
+parcel_web_api_requests_total{endpoint="carriers",outcome="ok"} 1
+parcel_web_api_requests_total{endpoint="carriers",outcome="rate_limited"} 0
+parcel_web_api_requests_total{endpoint="carriers",outcome="unauthorized"} 0
+parcel_web_api_requests_total{endpoint="carriers",outcome="error"} 0
+# HELP parcel_web_api_backoff_until_timestamp_seconds When the server may call the endpoint again after Parcel refused it as rate limited, since the Unix epoch; 0 when not backing off.
+# TYPE parcel_web_api_backoff_until_timestamp_seconds gauge
+parcel_web_api_backoff_until_timestamp_seconds{endpoint="deliveries"} 0
+parcel_web_api_backoff_until_timestamp_seconds{endpoint="add_delivery"} 0
+# HELP parcel_observation_timestamp_seconds When the delivery gauges were read, since the Unix epoch.
+# TYPE parcel_observation_timestamp_seconds gauge
+parcel_observation_timestamp_seconds 1795743600
+# HELP parcel_last_update_timestamp_seconds How current the served copy is, since the Unix epoch: Parcel's last successful refresh of its local store, or when the web API was read.
+# TYPE parcel_last_update_timestamp_seconds gauge
+parcel_last_update_timestamp_seconds 1795743000
+# HELP parcel_database_modified_timestamp_seconds When Parcel last wrote its local store on this Mac, since the Unix epoch; it stops advancing when nothing changes, even while Parcel refreshes.
+# TYPE parcel_database_modified_timestamp_seconds gauge
+parcel_database_modified_timestamp_seconds 1795741200
+# HELP parcel_source 1 for the copy the delivery gauges came from: local or web.
+# TYPE parcel_source gauge
+parcel_source{source="local"} 1
+parcel_source{source="web"} 0
+# HELP parcel_stale 1 when no current copy could be had and the gauges come from an older one.
+# TYPE parcel_stale gauge
+parcel_stale 0
+# HELP parcel_deliveries_count Deliveries by carrier code and status. Every known status is emitted for each carrier with a delivery; unknown appears only for codes this server does not know.
+# TYPE parcel_deliveries_count gauge
+parcel_deliveries_count{carrier="ups",status="completed"} 0
+parcel_deliveries_count{carrier="ups",status="frozen"} 0
+parcel_deliveries_count{carrier="ups",status="in_transit"} 2
+parcel_deliveries_count{carrier="ups",status="expecting_pickup"} 0
+parcel_deliveries_count{carrier="ups",status="out_for_delivery"} 1
+parcel_deliveries_count{carrier="ups",status="delivery_not_found"} 0
+parcel_deliveries_count{carrier="ups",status="failed_delivery_attempt"} 0
+parcel_deliveries_count{carrier="ups",status="delivery_exception"} 0
+parcel_deliveries_count{carrier="ups",status="received_information_but_not_received"} 0
+parcel_deliveries_count{carrier="usps",status="completed"} 1
+parcel_deliveries_count{carrier="usps",status="frozen"} 0
+parcel_deliveries_count{carrier="usps",status="in_transit"} 1
+parcel_deliveries_count{carrier="usps",status="expecting_pickup"} 0
+parcel_deliveries_count{carrier="usps",status="out_for_delivery"} 0
+parcel_deliveries_count{carrier="usps",status="delivery_not_found"} 0
+parcel_deliveries_count{carrier="usps",status="failed_delivery_attempt"} 0
+parcel_deliveries_count{carrier="usps",status="delivery_exception"} 0
+parcel_deliveries_count{carrier="usps",status="received_information_but_not_received"} 1
+# HELP parcel_delivery_events Tracking events across the deliveries of each carrier.
+# TYPE parcel_delivery_events gauge
+parcel_delivery_events{carrier="ups"} 9
+parcel_delivery_events{carrier="usps"} 14
+# HELP parcel_carrier_deliveries Deliveries Parcel has ever tracked with each carrier on this account, as Parcel counts them; from the local store only.
+# TYPE parcel_carrier_deliveries gauge
+parcel_carrier_deliveries{carrier="fedex"} 6
+parcel_carrier_deliveries{carrier="pholder"} 12
+parcel_carrier_deliveries{carrier="ups"} 31
+parcel_carrier_deliveries{carrier="usps"} 18

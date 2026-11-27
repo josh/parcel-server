@@ -1,0 +1,644 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Read the deliveries Parcel lists, by expected date unless orderBy says otherwise. Use active true for deliveries still on their way. Filters intersect; empty arrays match nothing. Cursor is the next page offset; keep the criteria and limit unchanged across pages. source and stale say which of Parcel's copies answered and whether it is current.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "nextCursor from the previous page; omit for the first page.",
+            "type": "string"
+          },
+          "filter": {
+            "additionalProperties": false,
+            "description": "Criteria to match; they intersect.",
+            "properties": {
+              "active": {
+                "description": "true for deliveries not yet completed; false for completed ones.",
+                "type": "boolean"
+              },
+              "carriers": {
+                "description": "Only deliveries with these carrier codes.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "expectedBefore": {
+                "description": "Only deliveries expected before this day, YYYY-MM-DD, like expectedFrom.",
+                "type": "string"
+              },
+              "expectedFrom": {
+                "description": "Only deliveries expected on or after this day, YYYY-MM-DD, compared with the wall-clock day of expectedDate; deliveries without one never match.",
+                "type": "string"
+              },
+              "query": {
+                "description": "Case-insensitive text found in the description, tracking number, carrier code, or carrier name.",
+                "type": "string"
+              },
+              "statuses": {
+                "description": "Only deliveries in these statuses.",
+                "items": {
+                  "enum": [
+                    "COMPLETED",
+                    "FROZEN",
+                    "IN_TRANSIT",
+                    "AWAITING_PICKUP",
+                    "OUT_FOR_DELIVERY",
+                    "NOT_FOUND",
+                    "FAILED_ATTEMPT",
+                    "EXCEPTION",
+                    "INFO_RECEIVED"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Maximum items in the page, from 1 through 100; defaults to 50.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "orderBy": {
+            "additionalProperties": false,
+            "properties": {
+              "direction": {
+                "description": "ASC or DESC; defaults to ASC.",
+                "enum": ["ASC", "DESC"],
+                "type": "string"
+              },
+              "field": {
+                "description": "What to sort by. Deliveries without the value sort last; ties fall back to description.",
+                "enum": ["EXPECTED_DATE", "UPDATED_AT", "DESCRIPTION"],
+                "type": "string"
+              }
+            },
+            "required": ["field"],
+            "type": "object"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "deliveries_search",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The deliveries in this page.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "carrierCode": {
+                  "description": "Parcel's code for the carrier, such as ups or usps; carriers lists them.",
+                  "type": "string"
+                },
+                "carrierName": {
+                  "description": "The carrier's name from Parcel's published carrier list; absent when the server has no list, which needs the web API configured.",
+                  "type": "string"
+                },
+                "description": {
+                  "description": "The name the user gave the delivery in Parcel.",
+                  "type": "string"
+                },
+                "events": {
+                  "description": "Tracking events, newest first; empty before the carrier reports any.",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "additional": {
+                        "description": "More detail the carrier gave about the event.",
+                        "type": "string"
+                      },
+                      "date": {
+                        "description": "When it happened, as the carrier reported it: local wall-clock time without a zone, with or without seconds.",
+                        "type": "string"
+                      },
+                      "event": {
+                        "description": "What happened, in the carrier's words.",
+                        "type": "string"
+                      },
+                      "latitude": {
+                        "description": "Latitude of Parcel's geocoding of the location; only from the local store, and absent when Parcel has not located it.",
+                        "type": "number"
+                      },
+                      "location": {
+                        "description": "Where it happened, as the carrier reported it.",
+                        "type": "string"
+                      },
+                      "longitude": {
+                        "description": "Longitude of Parcel's geocoding of the location, like latitude.",
+                        "type": "number"
+                      },
+                      "occurredAt": {
+                        "description": "When it happened, as an instant; only from the local store.",
+                        "type": "string"
+                      },
+                      "postcode": {
+                        "description": "Postcode of the location; only from the local store.",
+                        "type": "string"
+                      },
+                      "statusCode": {
+                        "description": "The delivery's status code as of this event, with the meanings of Delivery.statusCode; only from the local store.",
+                        "type": "integer"
+                      }
+                    },
+                    "required": ["event", "date"],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "expectedAt": {
+                  "description": "The expected delivery as an instant; only from the web API, and only when the carrier gave a full date, time, and zone.",
+                  "type": "string"
+                },
+                "expectedDate": {
+                  "description": "When the carrier expects to deliver, as wall-clock time without a zone, YYYY-MM-DD HH:MM:SS; 00:00:00 when only the day is known.",
+                  "type": "string"
+                },
+                "expectedDateEnd": {
+                  "description": "The end of the delivery window, when the carrier gives one, in the same form as expectedDate.",
+                  "type": "string"
+                },
+                "expectedEndAt": {
+                  "description": "The end of the delivery window as an instant, like expectedAt.",
+                  "type": "string"
+                },
+                "extraInformation": {
+                  "description": "Extra information the carrier needs to track, such as a postcode or an email address; only from the web API.",
+                  "type": "string"
+                },
+                "id": {
+                  "description": "The carrier code and tracking number joined by a colon, such as ups:1Z999AA10123456784; the only identity both of Parcel's copies share.",
+                  "type": "string"
+                },
+                "nextCarrierCode": {
+                  "description": "The carrier Parcel found taking the package over, such as a local postal service for the last mile; only from the local store.",
+                  "type": "string"
+                },
+                "nextTrackingNumber": {
+                  "description": "The tracking number with the carrier taking over; only from the local store.",
+                  "type": "string"
+                },
+                "status": {
+                  "description": "Where the delivery stands, from statusCode; absent for a code the server does not know.",
+                  "enum": [
+                    "COMPLETED",
+                    "FROZEN",
+                    "IN_TRANSIT",
+                    "AWAITING_PICKUP",
+                    "OUT_FOR_DELIVERY",
+                    "NOT_FOUND",
+                    "FAILED_ATTEMPT",
+                    "EXCEPTION",
+                    "INFO_RECEIVED"
+                  ],
+                  "type": "string"
+                },
+                "statusCode": {
+                  "description": "Parcel's status code: 0 completed, 1 frozen (no updates for a long time), 2 in transit, 3 awaiting pickup, 4 out for delivery, 5 not found, 6 failed delivery attempt, 7 exception needing attention, 8 information received but package not yet with the carrier.",
+                  "type": "integer"
+                },
+                "trackingNumber": {
+                  "description": "The tracking number.",
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "description": "When Parcel last saw the tracking change; only from the local store.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "description",
+                "trackingNumber",
+                "carrierCode",
+                "statusCode",
+                "events"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Cursor for the next page; omitted on the last page.",
+            "type": "string"
+          },
+          "source": {
+            "description": "Which copy answered: LOCAL for Parcel's store on this Mac, WEB for Parcel's web API.",
+            "enum": ["LOCAL", "WEB"],
+            "type": "string"
+          },
+          "stale": {
+            "description": "True when no current copy could be had and an older one was served instead.",
+            "type": "boolean"
+          },
+          "totalCount": {
+            "description": "Matches across all pages.",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "description": "How current the copy is: Parcel's last successful refresh of the local store, or when the web API was read.",
+            "type": "string"
+          }
+        },
+        "required": ["items", "totalCount", "source", "stale"],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Read one delivery by its id, the carrier code and tracking number joined by a colon; returns null when absent.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The carrier code and tracking number joined by a colon, such as ups:1Z999AA10123456784; the only identity both of Parcel's copies share.",
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      },
+      "name": "deliveries_get",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "delivery": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "carrierCode": {
+                    "description": "Parcel's code for the carrier, such as ups or usps; carriers lists them.",
+                    "type": "string"
+                  },
+                  "carrierName": {
+                    "description": "The carrier's name from Parcel's published carrier list; absent when the server has no list, which needs the web API configured.",
+                    "type": "string"
+                  },
+                  "description": {
+                    "description": "The name the user gave the delivery in Parcel.",
+                    "type": "string"
+                  },
+                  "events": {
+                    "description": "Tracking events, newest first; empty before the carrier reports any.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "additional": {
+                          "description": "More detail the carrier gave about the event.",
+                          "type": "string"
+                        },
+                        "date": {
+                          "description": "When it happened, as the carrier reported it: local wall-clock time without a zone, with or without seconds.",
+                          "type": "string"
+                        },
+                        "event": {
+                          "description": "What happened, in the carrier's words.",
+                          "type": "string"
+                        },
+                        "latitude": {
+                          "description": "Latitude of Parcel's geocoding of the location; only from the local store, and absent when Parcel has not located it.",
+                          "type": "number"
+                        },
+                        "location": {
+                          "description": "Where it happened, as the carrier reported it.",
+                          "type": "string"
+                        },
+                        "longitude": {
+                          "description": "Longitude of Parcel's geocoding of the location, like latitude.",
+                          "type": "number"
+                        },
+                        "occurredAt": {
+                          "description": "When it happened, as an instant; only from the local store.",
+                          "type": "string"
+                        },
+                        "postcode": {
+                          "description": "Postcode of the location; only from the local store.",
+                          "type": "string"
+                        },
+                        "statusCode": {
+                          "description": "The delivery's status code as of this event, with the meanings of Delivery.statusCode; only from the local store.",
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["event", "date"],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "expectedAt": {
+                    "description": "The expected delivery as an instant; only from the web API, and only when the carrier gave a full date, time, and zone.",
+                    "type": "string"
+                  },
+                  "expectedDate": {
+                    "description": "When the carrier expects to deliver, as wall-clock time without a zone, YYYY-MM-DD HH:MM:SS; 00:00:00 when only the day is known.",
+                    "type": "string"
+                  },
+                  "expectedDateEnd": {
+                    "description": "The end of the delivery window, when the carrier gives one, in the same form as expectedDate.",
+                    "type": "string"
+                  },
+                  "expectedEndAt": {
+                    "description": "The end of the delivery window as an instant, like expectedAt.",
+                    "type": "string"
+                  },
+                  "extraInformation": {
+                    "description": "Extra information the carrier needs to track, such as a postcode or an email address; only from the web API.",
+                    "type": "string"
+                  },
+                  "id": {
+                    "description": "The carrier code and tracking number joined by a colon, such as ups:1Z999AA10123456784; the only identity both of Parcel's copies share.",
+                    "type": "string"
+                  },
+                  "nextCarrierCode": {
+                    "description": "The carrier Parcel found taking the package over, such as a local postal service for the last mile; only from the local store.",
+                    "type": "string"
+                  },
+                  "nextTrackingNumber": {
+                    "description": "The tracking number with the carrier taking over; only from the local store.",
+                    "type": "string"
+                  },
+                  "status": {
+                    "description": "Where the delivery stands, from statusCode; absent for a code the server does not know.",
+                    "enum": [
+                      "COMPLETED",
+                      "FROZEN",
+                      "IN_TRANSIT",
+                      "AWAITING_PICKUP",
+                      "OUT_FOR_DELIVERY",
+                      "NOT_FOUND",
+                      "FAILED_ATTEMPT",
+                      "EXCEPTION",
+                      "INFO_RECEIVED"
+                    ],
+                    "type": "string"
+                  },
+                  "statusCode": {
+                    "description": "Parcel's status code: 0 completed, 1 frozen (no updates for a long time), 2 in transit, 3 awaiting pickup, 4 out for delivery, 5 not found, 6 failed delivery attempt, 7 exception needing attention, 8 information received but package not yet with the carrier.",
+                    "type": "integer"
+                  },
+                  "trackingNumber": {
+                    "description": "The tracking number.",
+                    "type": "string"
+                  },
+                  "updatedAt": {
+                    "description": "When Parcel last saw the tracking change; only from the local store.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "description",
+                  "trackingNumber",
+                  "carrierCode",
+                  "statusCode",
+                  "events"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The delivery, or null when absent."
+          }
+        },
+        "required": ["delivery"],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Count the deliveries Parcel lists by status, and say which copy answered and how current it is.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "deliveries_summary",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "activeDeliveries": {
+            "description": "Deliveries not yet completed.",
+            "type": "integer"
+          },
+          "databaseModified": {
+            "description": "When Parcel last wrote its store on this Mac; absent when the store could not be read.",
+            "type": "string"
+          },
+          "deliveries": {
+            "description": "Every delivery Parcel lists.",
+            "type": "integer"
+          },
+          "source": {
+            "description": "Which copy answered: LOCAL for Parcel's store on this Mac, WEB for Parcel's web API.",
+            "enum": ["LOCAL", "WEB"],
+            "type": "string"
+          },
+          "stale": {
+            "description": "True when no current copy could be had and an older one was served instead.",
+            "type": "boolean"
+          },
+          "statuses": {
+            "description": "Counts by status, by status code.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "deliveries": {
+                  "description": "Deliveries with the status.",
+                  "type": "integer"
+                },
+                "status": {
+                  "description": "The status; absent for a code the server does not know.",
+                  "enum": [
+                    "COMPLETED",
+                    "FROZEN",
+                    "IN_TRANSIT",
+                    "AWAITING_PICKUP",
+                    "OUT_FOR_DELIVERY",
+                    "NOT_FOUND",
+                    "FAILED_ATTEMPT",
+                    "EXCEPTION",
+                    "INFO_RECEIVED"
+                  ],
+                  "type": "string"
+                },
+                "statusCode": {
+                  "description": "Parcel's status code.",
+                  "type": "integer"
+                }
+              },
+              "required": ["statusCode", "deliveries"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "updatedAt": {
+            "description": "How current the copy is: Parcel's last successful refresh of the local store, or when the web API was read.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deliveries",
+          "activeDeliveries",
+          "statuses",
+          "source",
+          "stale"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Search the carriers Parcel can track, by name, for the carrier code deliveries_add needs. Needs the web API configured.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "nextCursor from the previous page; omit for the first page.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Maximum items in the page, from 1 through 100; defaults to 50.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "description": "Case-insensitive text found in the name or code.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "carriers_search",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The carriers in this page.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "description": "Parcel's code for the carrier, as deliveries carry it.",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "The carrier's name.",
+                  "type": "string"
+                }
+              },
+              "required": ["code", "name"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Cursor for the next page; omitted on the last page.",
+            "type": "string"
+          },
+          "totalCount": {
+            "description": "Matches across all pages.",
+            "type": "integer"
+          }
+        },
+        "required": ["items", "totalCount"],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Add a delivery to Parcel through its web API. Needs the web API configured. Parcel allows 20 adds a day, refused ones included, and the server never retries; check the carrier code with carriers_search first. The delivery appears in reads once Parcel has tracked it and synced it to this Mac.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "carrierCode": {
+            "description": "Parcel's code for the carrier; it must be on Parcel's carrier list, and pholder adds a placeholder without tracking.",
+            "type": "string"
+          },
+          "description": {
+            "description": "The name to show for the delivery in Parcel.",
+            "type": "string"
+          },
+          "email": {
+            "description": "The email address, for services that need one, such as Apple Store orders.",
+            "type": "string"
+          },
+          "language": {
+            "description": "Two-letter ISO 639-1 code for the language of tracking events, where the carrier offers one; defaults to en.",
+            "type": "string"
+          },
+          "postcode": {
+            "description": "The postcode, for carriers that need one to track.",
+            "type": "string"
+          },
+          "sendPushConfirmation": {
+            "description": "Whether Parcel sends a push notification once the delivery is added; defaults to false.",
+            "type": "boolean"
+          },
+          "trackingNumber": {
+            "description": "The tracking number.",
+            "type": "string"
+          }
+        },
+        "required": ["trackingNumber", "carrierCode", "description"],
+        "type": "object"
+      },
+      "name": "deliveries_add",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The new delivery's id, once Parcel has synced it.",
+            "type": "string"
+          },
+          "message": {
+            "description": "What happens next.",
+            "type": "string"
+          }
+        },
+        "required": ["id", "message"],
+        "type": "object"
+      }
+    }
+  ]
+}
