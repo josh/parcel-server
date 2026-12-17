@@ -10,7 +10,7 @@ let package = Package(
   products: [.executable(name: "parcel-server", targets: ["ParcelServer"])],
   dependencies: [
     .package(url: "https://github.com/GraphQLSwift/GraphQL.git", exact: "4.4.0"),
-    .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", exact: "0.12.1"),
+    .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", exact: "1.0.0"),
     .package(url: "https://github.com/apple/swift-nio.git", exact: "2.106.1"),
     .package(url: "https://github.com/apple/swift-log.git", exact: "1.18.0"),
   ],
