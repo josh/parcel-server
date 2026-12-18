@@ -6,7 +6,7 @@ import PackageDescription
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
 let package = Package(
   name: "parcel-server",
-  platforms: [.macOS(.v14)],
+  platforms: [.macOS("15.0")],
   products: [.executable(name: "parcel-server", targets: ["ParcelServer"])],
   dependencies: [
     .package(url: "https://github.com/GraphQLSwift/GraphQL.git", exact: "4.4.0"),

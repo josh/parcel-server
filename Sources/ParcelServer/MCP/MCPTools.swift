@@ -257,7 +257,7 @@ private func rejectNulls(_ value: Value) throws {
 private func result<T: Encodable>(_ value: T) throws -> CallTool.Result {
   let bytes = try JSONEncoder().encode(value)
   return try .init(
-    content: [.text(text: String(decoding: bytes, as: UTF8.self), annotations: nil, _meta: nil)],
+    content: [.text(String(decoding: bytes, as: UTF8.self))],
     structuredContent: try JSONDecoder().decode(Value.self, from: bytes), isError: false)
 }
 // Tool names are the MCP contract; the catalog and dispatch both use these cases.
@@ -396,20 +396,20 @@ private final class ToolOutcome: @unchecked Sendable {
   // Each HTTP request has isolated SDK protocol state, permitting independent clients.
   // The HTTP listener enforces Origin policy for all endpoints.
   let transport = StatelessHTTPServerTransport(
-    validationPipeline: StandardValidationPipeline(validators: [
-      AcceptHeaderValidator(mode: .jsonOnly),
+    validators: [
+      AcceptHeaderValidator(mode: .requiresJSON),
       ContentTypeValidator(),
       ProtocolVersionValidator(),
-    ]))
+    ])
   let server = Server(
     name: "parcel-server", version: "0.2.0",
     capabilities: .init(tools: .init(listChanged: false)))
-  await server.withMethodHandler(ListTools.self) { params in
+  await server.setHandler(for: ListTools.self) { params, _ in
     guard params.cursor == nil else { throw MCPError.invalidParams("Tool catalog has no cursor") }
     outcome.ran = true
     return .init(tools: tools)
   }
-  await server.withMethodHandler(CallTool.self) { params in
+  await server.setHandler(for: CallTool.self) { params, _ in
     guard let tool = ToolName(rawValue: params.name) else {
       throw MCPError.invalidParams("Unknown tool")
     }
@@ -418,13 +418,13 @@ private final class ToolOutcome: @unchecked Sendable {
       outcome.failed = true
       return .init(
         content: [
-          .text(text: "Forbidden: MCP write access required", annotations: nil, _meta: nil)
+          .text("Forbidden: MCP write access required")
         ], isError: true)
     }
     do { return try await callTool(tool, params) } catch {
       outcome.failed = true
       return .init(
-        content: [.text(text: errorText(error), annotations: nil, _meta: nil)], isError: true)
+        content: [.text(errorText(error))], isError: true)
     }
   }
   do { try await server.start(transport: transport) } catch {

@@ -1,6 +1,6 @@
 # Server
 
-Requires macOS 14+. Serves `POST /graphql`, `POST /mcp`, and `GET /metrics`.
+Requires macOS 15+. Serves `POST /graphql`, `POST /mcp`, and `GET /metrics`.
 `swift build -c release` produces `.build/release/parcel-server`.
 
 ## Setup
